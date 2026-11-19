@@ -7,6 +7,8 @@ import dev.nyon.autodrop.extensions.currentScreen
 import dev.nyon.autodrop.planning.*
 import kotlinx.coroutines.*
 import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.MultiPlayerGameMode
+import net.minecraft.client.player.LocalPlayer
 import net.minecraft.commands.CommandBuildContext
 import net.minecraft.commands.arguments.item.ItemPredicateArgument
 import net.minecraft.world.entity.player.Inventory
@@ -100,38 +102,65 @@ object AutoDrop {
             val drops = plan.slots.filter { it.dropCount > 0 }
             val gameMode = minecraft.gameMode
                 ?: return // Preflight the entire batch, so an exact amount is never intentionally partially allocated.
-            if (player.containerMenu !== snapshot.menu || !snapshot.menu.carried.isEmpty || drops.any {
+            // Creative drops target InventoryMenu, even while the creative screen's client-only menu is open.
+            val menuChanged = !snapshot.creativeDrops && player.containerMenu !== snapshot.menu
+            if (menuChanged || !snapshot.menu.carried.isEmpty || drops.any {
                     val target = snapshot.targets[it.slot]
                     target == null || !target.mayPickup(player) || !ItemStack.matches(
                         target.item,
                         snapshot.items[it.slot]!!
                     )
                 }) return
-            val menu = snapshot.menu.containerId
-            drops.forEach { decision ->
-                val slot = snapshot.targets.getValue(decision.slot).index
-                when (decision.method) {
-                    DropMethod.STACK -> gameMode.handleContainerInput(menu, slot, 1, ContainerInput.THROW, player)
-                    DropMethod.HALF -> { // Right click takes the larger half onto the empty cursor, then a click outside drops it.
-                        gameMode.handleContainerInput(menu, slot, 1, ContainerInput.PICKUP, player)
-                        gameMode.handleContainerInput(
-                            menu,
-                            AbstractContainerMenu.SLOT_CLICKED_OUTSIDE,
-                            0,
-                            ContainerInput.PICKUP,
-                            player
-                        )
-                    } // The cursor cannot split off this amount; the rule editor and preview warn about it.
-                    DropMethod.SINGLE_ITEMS -> repeat(decision.dropCount) {
-                        gameMode.handleContainerInput(menu, slot, 0, ContainerInput.THROW, player)
-                    }
-                    DropMethod.NONE -> {}
-                }
-            }
+            if (snapshot.creativeDrops) dropCreative(player, gameMode, drops)
+            else dropWithClicks(player, gameMode, snapshot, drops)
             MinecraftPlanner.snapshot()?.let { triggers.afterOwnBatch(observe(it)) }
         } finally {
             inventoryEvent = false
             triggers.finish()
+        }
+    }
+
+    private fun dropWithClicks(
+        player: LocalPlayer,
+        gameMode: MultiPlayerGameMode,
+        snapshot: PlayerInventorySnapshot,
+        drops: List<SlotDecision>
+    ) {
+        val menu = snapshot.menu.containerId
+        drops.forEach { decision ->
+            val slot = snapshot.targets.getValue(decision.slot).index
+            when (decision.method) {
+                DropMethod.STACK -> gameMode.handleContainerInput(menu, slot, 1, ContainerInput.THROW, player)
+                DropMethod.HALF -> { // Right click takes the larger half onto the empty cursor, then a click outside drops it.
+                    gameMode.handleContainerInput(menu, slot, 1, ContainerInput.PICKUP, player)
+                    gameMode.handleContainerInput(
+                        menu,
+                        AbstractContainerMenu.SLOT_CLICKED_OUTSIDE,
+                        0,
+                        ContainerInput.PICKUP,
+                        player
+                    )
+                } // The cursor cannot split off this amount; the rule editor and preview warn about it.
+                DropMethod.SINGLE_ITEMS -> repeat(decision.dropCount) {
+                    gameMode.handleContainerInput(menu, slot, 0, ContainerInput.THROW, player)
+                }
+                DropMethod.NONE -> {}
+            }
+        }
+    }
+
+    /**
+     * Drops the way the creative inventory does: take the amount out of the slot, ask the server to spawn it and send
+     * the remaining stack. Any amount needs one drop. A THROW click would send this creative drop as part of its
+     * client-side prediction, on top of the click's own drop on the server, and duplicate the item.
+     */
+    private fun dropCreative(player: LocalPlayer, gameMode: MultiPlayerGameMode, drops: List<SlotDecision>) {
+        for (decision in drops) {
+            // Stop rather than empty a slot whose drop would be throttled; the next trigger drops the rest.
+            if (!player.canDropItems()) return
+            val slot = player.inventoryMenu.getSlot(decision.slot)
+            gameMode.handleCreativeModeItemDrop(slot.remove(decision.dropCount))
+            gameMode.handleCreativeModeItemAdd(slot.item, slot.index)
         }
     }
 

@@ -3,8 +3,12 @@ package dev.nyon.autodrop.planning
 import com.mojang.brigadier.StringReader
 import dev.nyon.autodrop.AutoDrop
 import dev.nyon.autodrop.config.Config
+import dev.nyon.autodrop.extensions.currentScreen
 import dev.nyon.autodrop.extensions.matchItemPredicate
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen
 import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.world.entity.player.Player
 import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
@@ -37,13 +41,27 @@ data class PlayerInventorySnapshot(
     val menu: AbstractContainerMenu,
     val stacks: List<InventoryStack>,
     val items: Map<Int, ItemStack>,
-    val targets: Map<Int, Slot>
+    val targets: Map<Int, Slot>,
+    val creativeDrops: Boolean
 )
 
 object MinecraftPlanner {
+    /**
+     * Whether drops must go through the creative protocol. Under exactly this condition a predicted THROW click also
+     * sends its own creative drop (`MultiPlayerGameMode.handleCreativeModeItemDrop`), so the server would drop the
+     * item twice.
+     */
+    fun usesCreativeDrops(player: Player): Boolean {
+        val screen = AutoDrop.minecraft.currentScreen
+        val otherContainerOpen = screen is AbstractContainerScreen<*> && screen !is CreativeModeInventoryScreen
+        return player.hasInfiniteMaterials() && !otherContainerOpen
+    }
+
     fun snapshot(): PlayerInventorySnapshot? {
         val player = AutoDrop.minecraft.player ?: return null
-        val menu = player.containerMenu
+        val creativeDrops = usesCreativeDrops(player)
+        // Creative drops address InventoryMenu slots directly; the creative screen's menu exists only on the client.
+        val menu = if (creativeDrops) player.inventoryMenu else player.containerMenu
         val items = mutableMapOf<Int, ItemStack>()
         val targets = mutableMapOf<Int, Slot>()
         val stacks = player.inventoryMenu.slots.filter { it.container === player.inventory && it.hasItem() }
@@ -63,7 +81,7 @@ object MinecraftPlanner {
                     target != null && target.mayPickup(player) && target.isActive && menu.carried.isEmpty && player.canDropItems()
                 )
             }
-        return PlayerInventorySnapshot(menu, stacks, items, targets)
+        return PlayerInventorySnapshot(menu, stacks, items, targets, creativeDrops)
     }
 
     fun plan(config: Config, snapshot: PlayerInventorySnapshot): DropPlan {
