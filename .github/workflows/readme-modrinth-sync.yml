@@ -1,12 +1,6 @@
 name: sync-readme
 
 on:
-  push:
-    paths:
-      - "README.md"
-      - "media"
-    branches:
-      - main
   workflow_dispatch:
 
 jobs:
