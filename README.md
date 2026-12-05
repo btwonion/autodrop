@@ -2,15 +2,9 @@
 
 **Keep your inventory clean: automatically drop the items you don't want, right after you pick them up.**
 
----
-
-## 🎬 Showcase
-
 ![AutoDrop showcase](https://raw.githubusercontent.com/btwonion/autodrop/refs/heads/main/media/mod-showcase.gif)
 
----
-
-## ✨ Features
+## Features
 
 - **Profiles:** Group items into profiles and turn each one on or off. Every enabled profile applies at the same time.
 - **Drop lists & keep lists:** Drop only the listed items, or keep the listed items and drop everything else.
@@ -22,9 +16,7 @@
 - **Item data filters:** Match items by their components/NBT, e.g. only enchanted books without Mending.
 - **Client-side:** Works in singleplayer and on servers without installing anything on the server.
 
----
-
-## 📖 Usage
+## Usage
 
 ### Opening the config screen
 
@@ -93,9 +85,7 @@ this [wiki post](https://minecraft.wiki/w/Argument_types#item_predicate).
 For sub-types of items, such as Bottle of Water (subtype of Potion), use a specialized generator like
 the [Minecraft Maps Generators](https://www.minecraftmaps.com/tools/give/potions).
 
----
-
-## ❓ FAQ
+## FAQ
 
 **How do I drop everything except a specific item?**
 
@@ -109,21 +99,6 @@ enchanted, use `minecraft:enchanted_book` instead of "Any item".
 
 No. AutoDrop is a client-side mod and only needs to be installed on your client.
 
----
+## Support
 
-## 📦 Installation
-
-Download the file for your loader from [Modrinth](https://modrinth.com/mod/autodrop/versions)
-or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/autodrop/files), put it in your `mods` folder and add
-the required dependencies:
-
-| Loader         | Required dependencies                                                                                                        | Optional                                    |
-|----------------|------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------|
-| Fabric / Quilt | [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) | [Mod Menu](https://modrinth.com/mod/modmenu) |
-| NeoForge       | [KotlinLangForge](https://modrinth.com/mod/kotlin-lang-forge)                                                                | –                                           |
-
----
-
-## 💬 Support
-
-If you need help with any of my mods, join my [Discord server](https://nyon.dev/discord).
+If you need help with any of my mods, join my [Discord server](https://nyon.dev/discord?utm_source=autodrop).
