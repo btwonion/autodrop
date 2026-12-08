@@ -2,7 +2,6 @@
 
 import net.fabricmc.loom.api.LoomGradleExtensionAPI
 import net.neoforged.moddevgradle.dsl.ModDevExtension
-import org.slf4j.event.Level
 
 plugins {
     alias(libs.plugins.kotlin)
@@ -40,13 +39,7 @@ commonconf {
 if (isFabric) extensions.configure<LoomGradleExtensionAPI> {
     runConfigs.all { generateRunConfig.set(false) }
 } else extensions.configure<ModDevExtension> {
-    runs.register("mainClient") {
-        client()
-        gameDirectory = layout.projectDirectory.dir("../../run")
-        environment("WAYLAND_DISPLAY", "")
-        environment("XDG_SESSION_TYPE", "x11")
-        logLevel = Level.DEBUG
-    }
+    runs.register("client") { client() }
     mods.register("main") { sourceSet(sourceSets.main.get()) }
 }
 

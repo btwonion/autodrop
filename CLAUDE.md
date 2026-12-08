@@ -17,8 +17,8 @@ Requires JDK 25 (same as CI).
 ```bash
 ./gradlew build                          # all targets; what CI runs. Jars land in versions/<target>/build/libs/
 ./gradlew :26.3-fabric:build             # a single target
-./gradlew :26.3-fabric:runClient         # dev client, Fabric
-./gradlew :26.3-neoforge:runMainClient   # dev client, NeoForge (game dir: run/)
+./gradlew :26.3-fabric:runClient         # dev client (game dir: versions/<target>/run/)
+./gradlew :26.3-neoforge:runClient
 ./gradlew "Set active project to 26.1-fabric"   # switch the version the src/ comments are written for
 ```
 
@@ -44,8 +44,9 @@ There are no tests and no linter; formatting follows `.editorconfig` (4 spaces, 
   loader plugin `propapply` applies, and the script derives `isFabric` and the `fabric`/`neoforge` Stonecutter
   constants from it. Loom and ModDevGradle versions come from `gradle/libs.versions.toml`; both are declared with
   `apply false` so `propapply` can apply either.
-- Loader-specific setup goes in `extensions.configure<LoomGradleExtensionAPI>` or `<ModDevExtension>`. The NeoForge
-  `mainClient` run lives there (game dir `run/` at the repo root, forced to X11).
+- Loader-specific setup goes in `extensions.configure<LoomGradleExtensionAPI>` or `<ModDevExtension>`. ModDevGradle
+  has no default runs, so the NeoForge `client` run is registered there. `mods.register("main")` groups the main
+  source set into one mod; without it the run starts without autodrop.
 - `src/main/resources/fabric.mod.json` and `META-INF/neoforge.mods.toml` are templates: `processResources` expands
   their `${...}` placeholders from the map in `build.gradle.kts` and leaves out the other loader's file. Mixin
   configs are listed in them directly. `neoforge.mods.toml` declares both `logoFile` (read up to 26.2) and
