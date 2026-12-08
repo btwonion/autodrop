@@ -13,6 +13,7 @@ description = '''
 ${mod_description}
 '''
 logoFile = "${icon}"
+iconFile = "${icon}"
 
 [[mixins]]
 config = "autodrop.mixins.json"
