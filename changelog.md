@@ -1,2 +1,1 @@
-- fix dropped items being duplicated in creative mode
-  - dropping with the creative inventory open no longer throws the offhand item instead of the hotbar item
+- require Fabric Language Kotlin 1.13.11+kotlin.2.3.21 or newer on Fabric
