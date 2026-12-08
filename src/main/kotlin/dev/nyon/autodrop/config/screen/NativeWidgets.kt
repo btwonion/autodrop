@@ -488,26 +488,27 @@ private var itemComponentsPrepared = false
 private fun prepareItemComponents() {
     if (itemComponentsPrepared) return
     itemComponentsPrepared = true
-    if (Items.STONE.builtInRegistryHolder().areComponentsBound()) return
+    if (Items.STONE.componentsBound) return
     runCatching {
         BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(VanillaRegistryAccess.createVanillaRegistryAccess())
             .filter { it.key() == Registries.ITEM }.forEach { it.apply() }
     }.onFailure { LogUtils.getLogger().warn("Could not prepare item icons outside a world", it) }
 }
 
+private val Item.componentsBound: Boolean
+    get() = BuiltInRegistries.ITEM.wrapAsHolder(this).areComponentsBound()
+
 private fun registryItem(id: String?): Item? =
     id?.let { identifier(it) }?.let { BuiltInRegistries.ITEM.getOptional(it).orElse(null) }
 
 internal fun itemStack(id: String?): ItemStack {
     val item = registryItem(id) ?: return ItemStack.EMPTY
-    if (!item.builtInRegistryHolder().areComponentsBound()) return ItemStack.EMPTY
+    if (!item.componentsBound) return ItemStack.EMPTY
     return item.defaultInstance
 }
 
 internal fun localizedItemName(item: Item): Component =
-    if (item.builtInRegistryHolder().areComponentsBound()) item.defaultInstance.hoverName else Component.translatable(
-        item.descriptionId
-    )
+    if (item.componentsBound) item.defaultInstance.hoverName else Component.translatable(item.descriptionId)
 
 internal fun itemName(rule: ProfileRule): Component =
     if (rule.type == null) screenComponent("any_item") else registryItem(rule.type)?.let { localizedItemName(it) }
