@@ -1,2 +1,4 @@
 - fix dropped items being duplicated in creative mode
   - dropping with the creative inventory open no longer throws the offhand item instead of the hotbar item
+- add support for Minecraft 26.4
+- NeoForge: no longer show a warning screen on startup about the deprecated `logoFile` property (26.3+)

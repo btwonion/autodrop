@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.kotlinx.serialization)
 
     alias(libs.plugins.moddev) apply false
+    alias(libs.plugins.loom) apply false
     alias(libs.plugins.modstitch)
 
     alias(libs.plugins.mod.publish)
@@ -44,6 +45,11 @@ modstitch {
 
         prop("mod.repo") { replacementProperties.put("repo", it) }
         prop("mod.icon") { replacementProperties.put("icon", it) }
+        // NeoForge 26.3 deprecated logoFile for iconFile; NeoForge 26.4 crashes on the warning screen it causes.
+        replacementProperties.put(
+            "icon_key",
+            if (stonecutter.eval(stonecutter.current.version, ">=26.3")) "iconFile" else "logoFile"
+        )
         prop("vers.mcVersionRange") { replacementProperties.put("mc", it) }
         replacementProperties.put("fabric_loader", fabricLoader)
         replacementProperties.put("flk", flk)
