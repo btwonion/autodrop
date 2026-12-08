@@ -18,20 +18,23 @@ plugins {
     `maven-publish`
 }
 
-val isFabric = property("modstitch.platform") == "fabric-loom"
+fun prop(name: String): String = property(name).toString()
+
+val isFabric = prop("modstitch.platform") == "fabric-loom"
 val loader = if (isFabric) "fabric" else "neoforge"
 
-val beta: Int = property("mod.beta").toString().toInt()
-val majorVersion: String = property("mod.major-version").toString()
-val mcVersion = property("vers.mcVersion").toString()
-version = "$majorVersion${if (beta != 0) "-beta$beta" else ""}-$mcVersion+$loader" // Pattern is '1.0.0-beta1-1.20.6-pre.2+fabric'
-group = property("mod.group").toString()
+val beta: Int = prop("mod.beta").toInt()
+val majorVersion: String = prop("mod.major-version")
+val mcVersion = prop("vers.mcVersion")
+// Pattern is '1.0.0-beta1-1.20.6-pre.2+fabric'
+version = "$majorVersion${if (beta != 0) "-beta$beta" else ""}-$mcVersion+$loader"
+group = prop("mod.group")
 
 val flk: String = "${libs.versions.fabric.language.kotlin.get()}${libs.versions.kotlin.get()}"
 val fabricLoader = libs.versions.fabric.loader.get()
 commonconf {
     minecraftVersion = mcVersion
-    loaderVersion = if (isFabric) fabricLoader else property("vers.deps.fml").toString()
+    loaderVersion = if (isFabric) fabricLoader else prop("vers.deps.fml")
 }
 
 if (isFabric) extensions.configure<LoomGradleExtensionAPI> {
@@ -76,17 +79,16 @@ repositories {
 }
 
 dependencies {
-    fun dep(id: String) = property("vers.deps.$id").toString()
-
     if (isFabric) {
-        implementation("net.fabricmc.fabric-api:fabric-api:${dep("fapi")}")
+        implementation("net.fabricmc.fabric-api:fabric-api:${prop("vers.deps.fapi")}")
         implementation("net.fabricmc:fabric-language-kotlin:$flk")
-        "com.terraformersmc:modmenu:${dep("modMenu")}".let {
+        "com.terraformersmc:modmenu:${prop("vers.deps.modMenu")}".let {
             compileOnly(it)
             "localRuntime"(it)
         }
     } else {
-        implementation("dev.nyon:KotlinLangForge:${libs.versions.klf.get()}-k${libs.versions.kotlin.get()}-${dep("klf")}+neoforge")
+        val klf = "${libs.versions.klf.get()}-k${libs.versions.kotlin.get()}-${prop("vers.deps.klf")}"
+        implementation("dev.nyon:KotlinLangForge:$klf+neoforge")
     }
 
     implementation(libs.konfig)
@@ -95,20 +97,21 @@ dependencies {
 
 tasks {
     processResources {
-        val properties = mapOf(
-            "mod_id" to "mod.id",
-            "mod_name" to "mod.name",
-            "mod_description" to "mod.description",
-            "repo" to "mod.repo",
-            "icon" to "mod.icon",
-            "mc" to "vers.mcVersionRange",
-            "fapi" to "vers.deps.fapi",
-            "modmenu" to "vers.deps.modMenu"
-        ).mapValues { (_, key) -> findProperty(key)?.toString().orEmpty() } + mapOf(
-            "mod_version" to project.version.toString(),
-            "fabric_loader" to fabricLoader,
-            "flk" to flk
-        )
+        val properties = buildMap {
+            put("mod_id", prop("mod.id"))
+            put("mod_name", prop("mod.name"))
+            put("mod_description", prop("mod.description"))
+            put("mod_version", project.version.toString())
+            put("repo", prop("mod.repo"))
+            put("icon", prop("mod.icon"))
+            put("mc", prop("vers.mcVersionRange"))
+            if (isFabric) {
+                put("fabric_loader", fabricLoader)
+                put("flk", flk)
+                put("fapi", prop("vers.deps.fapi"))
+                put("modmenu", prop("vers.deps.modMenu"))
+            }
+        }
 
         inputs.properties(properties)
         exclude(if (isFabric) "META-INF/neoforge.mods.toml" else "fabric.mod.json")
@@ -124,19 +127,22 @@ tasks {
     }
 }
 
-val changelogText = buildString {
-    append("# v${project.version}\n")
-    if (beta != 0) appendLine("### As this is still a beta version, this version can contain bugs. Feel free to report ANY misbehaviours and errors!")
-    rootDir.resolve("changelog.md").readText().also(::append)
-}
-
 val supportedMcVersions: List<String> =
-    property("vers.supportedMcVersions").toString().split(',').map(String::trim).filter(String::isNotEmpty)
+    prop("vers.supportedMcVersions").split(',').map(String::trim).filter(String::isNotEmpty)
 
 publishMods {
     displayName = "v${project.version}"
     file = tasks.jar.flatMap { it.archiveFile }
-    changelog = changelogText
+    changelog = providers.fileContents(layout.settingsDirectory.file("changelog.md")).asText.map { notes ->
+        buildString {
+            appendLine("# v${project.version}")
+            if (beta != 0) appendLine(
+                "### As this is still a beta version, this version can contain bugs. " +
+                    "Feel free to report ANY misbehaviours and errors!"
+            )
+            append(notes)
+        }
+    }
     type = if (beta != 0) BETA else STABLE
     if (isFabric) modLoaders.addAll("fabric", "quilt") else modLoaders.add("neoforge")
 
@@ -171,9 +177,9 @@ publishMods {
     }
 
     github {
-        repository = property("mod.repo").toString()
+        repository = prop("mod.repo")
         accessToken = providers.environmentVariable("GITHUB_TOKEN")
-        commitish = property("mod.main-branch").toString()
+        commitish = prop("mod.main-branch")
     }
 }
 
@@ -190,7 +196,7 @@ publishing {
     }
     publications {
         create<MavenPublication>("maven") {
-            artifactId = property("mod.name").toString()
+            artifactId = prop("mod.name")
             from(components["java"])
         }
     }

@@ -31,7 +31,8 @@ There are no tests and no linter; formatting follows `.editorconfig` (4 spaces, 
 - Each `//? if` directive must stay on its own line, directly above the line it guards. An IDE reformat that moves
   it to the end of the previous code line still builds, but switching the active version then leaves both branches
   uncommented. After touching directives, switch to another target and back and check `git diff` is empty.
-- The repo is committed with `26.3-fabric` active (`stonecutter.gradle.kts`); switch back before committing.
+- The repo is committed with `26.3-fabric` active (`stonecutter.gradle.kts`); `./gradlew "Reset active project"`
+  switches back to it (`vcsVersion` in `settings.gradle.kts`) before committing.
 - Edit only `src/`; `versions/*/build/generated/stonecutter` is generated.
 - Shared mod properties (`mod.major-version`, `mod.beta`, ...) are in `gradle.properties`; per-target Minecraft
   version, version range and dependency versions (`vers.deps.*`, `modstitch.platform`) are in
@@ -47,8 +48,14 @@ There are no tests and no linter; formatting follows `.editorconfig` (4 spaces, 
   `mainClient` run lives there (game dir `run/` at the repo root, forced to X11).
 - `src/main/resources/fabric.mod.json` and `META-INF/neoforge.mods.toml` are templates: `processResources` expands
   their `${...}` placeholders from the map in `build.gradle.kts` and leaves out the other loader's file. Mixin
-  configs are listed in them directly.
-- `ccJarInJar` bundles a library on both loaders (Loom `include`, ModDevGradle `jarJar`).
+  configs are listed in them directly. `neoforge.mods.toml` declares both `logoFile` (read up to 26.2) and
+  `iconFile` (26.3+); dropping either brings back a missing icon or NeoForge's deprecation warning screen.
+- Read properties with the script's `prop()`, which fails on a missing key instead of expanding to an empty string.
+- Dependency scopes: Fabric API, Fabric Language Kotlin and KotlinLangForge are `implementation` (compiled against,
+  installed by players); Mod Menu is `compileOnly` + `localRuntime` (optional); konfig is `implementation` +
+  `ccJarInJar`, which bundles it on both loaders (Loom `include`, ModDevGradle `jarJar`).
+- `postUpdate` (in `stonecutter.gradle.kts`) posts the Discord announcement when it runs and needs
+  `DISCORD_WEBHOOK` and `DISCORD_ROLE_ID`.
 
 ## Architecture
 

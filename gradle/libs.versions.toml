@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.3.21"
-mod-publish = "1.1.+"
+mod-publish = "1.1.0"
 moddev = "2.0.147"
 loom = "1.19.7"
 fabric-loader = "0.19.5"
