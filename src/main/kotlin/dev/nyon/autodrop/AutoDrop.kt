@@ -1,5 +1,6 @@
 package dev.nyon.autodrop
 
+import com.mojang.brigadier.StringReader
 import dev.nyon.autodrop.config.config
 import dev.nyon.autodrop.config.screen.DraftScreen
 import dev.nyon.autodrop.extensions.VanillaRegistryAccess
@@ -9,7 +10,13 @@ import kotlinx.coroutines.*
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.MultiPlayerGameMode
 import net.minecraft.client.player.LocalPlayer
+//? if >=26.4 {
+/*import net.minecraft.commands.ParseContext
+import net.minecraft.commands.arguments.ValidationWrapper
+import net.minecraft.server.permissions.PermissionSet
+*///?} else {
 import net.minecraft.commands.CommandBuildContext
+//?}
 import net.minecraft.commands.arguments.item.ItemPredicateArgument
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.flag.FeatureFlags
@@ -32,13 +39,21 @@ object AutoDrop {
     private var lastPlayer: Any? = null
     val isEditing: Boolean get() = triggers.editing
 
-    val itemPredicateArgument: ItemPredicateArgument
-        get() = ItemPredicateArgument(
-            CommandBuildContext.simple(
-                minecraft.connection?.registryAccess() ?: VanillaRegistryAccess.createVanillaRegistryAccess(),
-                FeatureFlags.DEFAULT_FLAGS
-            )
+    /** Parses an item predicate against the world's registries, or vanilla's outside a world. */
+    fun parseItemPredicate(reader: StringReader): ItemPredicateArgument.Result {
+        val registries = minecraft.connection?.registryAccess() ?: VanillaRegistryAccess.createVanillaRegistryAccess()
+        //? if >=26.4 {
+        /*val context = ParseContext.Simple(
+            PermissionSet.NO_PERMISSIONS,
+            registries.filterFeatures(FeatureFlags.DEFAULT_FLAGS),
+            FeatureFlags.DEFAULT_FLAGS,
+            ValidationWrapper.Provider.IMMEDIATE
         )
+        return ItemPredicateArgument.INSTANCE.parse(reader, context)
+        *///?} else {
+        return ItemPredicateArgument(CommandBuildContext.simple(registries, FeatureFlags.DEFAULT_FLAGS)).parse(reader)
+        //?}
+    }
 
     fun setEditing(editing: Boolean) {
         cancelPending()

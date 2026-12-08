@@ -238,7 +238,7 @@ internal class PickerSlot(
         if (chosen) {
             frameSlot(graphics, x, y, width, GREEN); drawCheck(graphics, x, y, width)
         }
-        if (isHoveredOrFocused && !already) {
+        if (isHighlighted && !already) {
             graphics.fill(x + scale, y + scale, x + width - scale, y + height - scale, 0x50FFFFFF)
             if (isFocused) graphics.outline(x, y, width, height, WHITE)
         }
