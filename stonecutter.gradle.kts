@@ -7,6 +7,7 @@ import java.time.Instant
 
 plugins {
     id("dev.kikugie.stonecutter")
+    alias(libs.plugins.mod.publish)
 }
 stonecutter active "26.3-fabric" /* [SC] DO NOT EDIT */
 
@@ -15,6 +16,7 @@ val beta = property("mod.beta").toString().toInt()
 val modVersion = property("mod.major-version").toString() + if (beta != 0) "-beta$beta" else ""
 val slug = property("mod.slug").toString()
 val repo = property("mod.repo").toString()
+val mainBranch = property("mod.main-branch").toString()
 val avatar = property("mod.icon-url").toString()
 val color = property("mod.color").toString().toInt()
 val loaderNames = mapOf("fabric" to "Fabric", "quilt" to "Quilt", "neoforge" to "NeoForge")
@@ -64,5 +66,28 @@ tasks.register("postUpdate") {
         check(response.statusCode() in 200..299) {
             "Discord webhook answered ${response.statusCode()}: ${response.body()}"
         }
+    }
+}
+
+publishMods {
+    version = modVersion
+    displayName = "v$modVersion"
+    changelog = providers.fileContents(layout.projectDirectory.file("changelog.md")).asText.map { notes ->
+        buildString {
+            appendLine("# v$modVersion")
+            if (beta != 0) appendLine(
+                "### As this is still a beta version, this version can contain bugs. " +
+                    "Feel free to report ANY misbehaviours and errors!"
+            )
+            append(notes)
+        }
+    }
+    type = if (beta != 0) BETA else STABLE
+
+    github {
+        repository = repo
+        accessToken = providers.environmentVariable("GITHUB_TOKEN")
+        commitish = mainBranch
+        allowEmptyFiles = true
     }
 }

@@ -98,5 +98,7 @@ reach `migrateArchives`.
 ## Releases
 
 `changelog.md` holds only the notes for the upcoming release; publishing and the Discord post read it.
-Releases run from the manually dispatched `release.yml` workflow (`./gradlew releaseMod`). `README.md` is synced
-to the Modrinth and CurseForge descriptions on pushes to `main`.
+Releases run from the manually dispatched `release.yml` workflow (`./gradlew releaseMod`). Every target uploads to
+Modrinth and CurseForge on its own. GitHub gets one release per mod version (tagged e.g. `3.0.1` or `3.0.1-beta1`):
+the root project's `publishGithub` in `stonecutter.gradle.kts` creates it and each target's `publishGithub` attaches
+its jar. `README.md` is synced to the Modrinth and CurseForge descriptions on pushes to `main`.

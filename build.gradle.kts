@@ -171,9 +171,8 @@ publishMods {
     }
 
     github {
-        repository = prop("mod.repo")
         accessToken = providers.environmentVariable("GITHUB_TOKEN")
-        commitish = prop("mod.main-branch")
+        parent(rootProject.tasks.named("publishGithub"))
     }
 }
 
