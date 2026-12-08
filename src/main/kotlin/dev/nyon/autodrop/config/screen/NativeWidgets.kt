@@ -12,6 +12,8 @@ import dev.nyon.autodrop.planning.PredicateCache
 import dev.nyon.autodrop.planning.SlotDecision
 import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.GuiGraphicsExtractor
+//? if >=26.4
+//import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.components.*
 import net.minecraft.client.gui.components.events.ContainerEventHandler
 import net.minecraft.client.gui.components.events.GuiEventListener
@@ -19,6 +21,7 @@ import net.minecraft.client.gui.narration.NarratableEntry
 import net.minecraft.client.gui.narration.NarrationElementOutput
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.InputWithModifiers
+//? if <26.4
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.registries.Registries
@@ -46,6 +49,12 @@ private val LOCK_SPRITE = sprite("container/cartography_table/locked")
 private val CHECK_SPRITE = sprite("icon/checkmark")
 private val LIST_BACKGROUND = sprite("textures/gui/menu_list_background.png")
 private val INWORLD_LIST_BACKGROUND = sprite("textures/gui/inworld_menu_list_background.png")
+
+/** Pipeline for textured GUI quads and sprites. */
+//? if >=26.4
+//internal val GUI_TEXTURED = GuiPipeline.TEXTURED
+//? if <26.4
+internal val GUI_TEXTURED = RenderPipelines.GUI_TEXTURED
 
 /** Base for all config screens: a vanilla header with the title, a darker body, and a footer for actions. */
 abstract class DraftScreen(title: Component, val draft: ConfigDraft) : Screen(title) {
@@ -143,8 +152,35 @@ abstract class DraftScreen(title: Component, val draft: ConfigDraft) : Screen(ti
         )
     }
 
+    // 26.4 moved the mouse position and partial tick into GuiGraphicsExtractor. The screens keep overriding the
+    // four-argument extractRenderState, which 26.4 gets as an overload fed from the graphics.
+    //? if >=26.4 {
+    /*override fun extractBackground(graphics: GuiGraphicsExtractor) {
+        super.extractBackground(graphics)
+        extractBody(graphics)
+    }
+
+    final override fun extractRenderState(graphics: GuiGraphicsExtractor) =
+        extractRenderState(graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks())
+
+    open fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        super.extractRenderState(graphics)
+        graphics.centeredText(font, title, width / 2, (HEADER - font.lineHeight) / 2, WHITE)
+    }
+    *///?} else {
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         super.extractBackground(graphics, mouseX, mouseY, delta)
+        extractBody(graphics)
+    }
+
+    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta)
+        graphics.centeredText(font, title, width / 2, (HEADER - font.lineHeight) / 2, WHITE)
+    }
+    //?}
+
+    /** The darker body between header and footer, framed by vanilla's separators. */
+    private fun extractBody(graphics: GuiGraphicsExtractor) {
         val inWorld = client.level != null
         extractMenuBackgroundTexture(
             graphics,
@@ -156,8 +192,11 @@ abstract class DraftScreen(title: Component, val draft: ConfigDraft) : Screen(ti
             width,
             height - HEADER - FOOTER
         )
+        //? if >=26.4 {
+        /*extractListSeparators(graphics, 0, HEADER, height - FOOTER, width, 2, inWorld)
+        *///?} else {
         graphics.blit(
-            RenderPipelines.GUI_TEXTURED,
+            GUI_TEXTURED,
             if (inWorld) INWORLD_HEADER_SEPARATOR else HEADER_SEPARATOR,
             0,
             HEADER - 2,
@@ -169,7 +208,7 @@ abstract class DraftScreen(title: Component, val draft: ConfigDraft) : Screen(ti
             2
         )
         graphics.blit(
-            RenderPipelines.GUI_TEXTURED,
+            GUI_TEXTURED,
             if (inWorld) INWORLD_FOOTER_SEPARATOR else FOOTER_SEPARATOR,
             0,
             height - FOOTER,
@@ -180,11 +219,7 @@ abstract class DraftScreen(title: Component, val draft: ConfigDraft) : Screen(ti
             32,
             2
         )
-    }
-
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta)
-        graphics.centeredText(font, title, width / 2, (HEADER - font.lineHeight) / 2, WHITE)
+        //?}
     }
 }
 
@@ -210,7 +245,19 @@ internal abstract class NativeRow(val rowHeight: Int) : ContainerObjectSelection
     protected val controls = mutableListOf<AbstractWidget>()
     override fun children(): List<GuiEventListener> = controls
     override fun narratables(): List<NarratableEntry> = controls
+
+    // Rows keep overriding the five-argument extractContent, which 26.4 gets as an overload fed from the graphics.
+    //? if >=26.4 {
+    /*final override fun extractContent(graphics: GuiGraphicsExtractor, hovered: Boolean) =
+        extractContent(graphics, graphics.mouseX(), graphics.mouseY(), hovered, graphics.partialTicks())
+
+    abstract fun extractContent(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, hovered: Boolean, delta: Float)
+    *///?}
+
     protected fun renderControls(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        //? if >=26.4
+        //controls.forEach { it.extractRenderState(graphics) }
+        //? if <26.4
         controls.forEach { it.extractRenderState(graphics, mouseX, mouseY, delta) }
     }
 
@@ -380,8 +427,19 @@ internal abstract class FlatButton(message: Component, private val action: () ->
         defaultButtonNarrationText(output)
     }
 
+    // Buttons keep overriding the four-argument extractContents, which 26.4 gets as an overload fed from the graphics.
+    // Before 26.4, vanilla's isHighlighted was isHoveredOrFocused.
+    //? if >=26.4 {
+    /*final override fun extractContents(graphics: GuiGraphicsExtractor) =
+        extractContents(graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks())
+
+    protected abstract fun extractContents(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float)
+    *///?} else {
+    protected val isHighlighted: Boolean get() = isHoveredOrFocused
+    //?}
+
     protected fun highlight(graphics: GuiGraphicsExtractor) {
-        if (isHoveredOrFocused) {
+        if (isHighlighted) {
             graphics.fill(x, y, x + width, y + height, 0x20FFFFFF)
             if (isFocused) graphics.outline(x, y, width, height, WHITE)
         }
@@ -401,8 +459,8 @@ internal class SpriteButton(
 
     override fun extractContents(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         graphics.blitSprite(
-            RenderPipelines.GUI_TEXTURED,
-            if (isHoveredOrFocused) highlighted else sprite,
+            GUI_TEXTURED,
+            if (isHighlighted) highlighted else sprite,
             x,
             y,
             width,
@@ -420,8 +478,8 @@ internal class CheckboxButton(private val checked: () -> Boolean, tooltip: Compo
 
     override fun extractContents(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val name =
-            "widget/checkbox" + (if (checked()) "_selected" else "") + (if (isHoveredOrFocused) "_highlighted" else "")
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite(name), x, y, width, height)
+            "widget/checkbox" + (if (checked()) "_selected" else "") + (if (isHighlighted) "_highlighted" else "")
+        graphics.blitSprite(GUI_TEXTURED, sprite(name), x, y, width, height)
     }
 }
 
@@ -432,8 +490,8 @@ internal const val TAB_HEIGHT = 24
 internal class TabWidget(label: Component, private val selected: Boolean, action: () -> Unit) :
     FlatButton(label, action) {
     override fun extractContents(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        val name = "widget/tab" + (if (selected) "_selected" else "") + (if (isHoveredOrFocused) "_highlighted" else "")
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite(name), x, y, width, height)
+        val name = "widget/tab" + (if (selected) "_selected" else "") + (if (isHighlighted) "_highlighted" else "")
+        graphics.blitSprite(GUI_TEXTURED, sprite(name), x, y, width, height)
         val font = client.font
         val label = ellipsize(
             message,
@@ -458,16 +516,16 @@ internal class TabWidget(label: Component, private val selected: Boolean, action
 internal class DangerButton(label: Component, action: () -> Unit) : FlatButton(label, action) {
     override fun extractContents(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val name = when {
-            !active -> "widget/button_disabled"; isHoveredOrFocused -> "widget/button_highlighted"; else -> "widget/button"
+            !active -> "widget/button_disabled"; isHighlighted -> "widget/button_highlighted"; else -> "widget/button"
         }
         graphics.blitSprite(
-            RenderPipelines.GUI_TEXTURED,
+            GUI_TEXTURED,
             sprite(name),
             x,
             y,
             width,
             height,
-            if (isHoveredOrFocused) 0xFFFF8080.toInt() else 0xFFE04848.toInt()
+            if (isHighlighted) 0xFFFF8080.toInt() else 0xFFE04848.toInt()
         )
         graphics.centeredText(
             client.font,
@@ -532,7 +590,7 @@ internal fun drawDecorations(graphics: GuiGraphicsExtractor, stack: ItemStack, x
 }
 
 internal fun drawSlot(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int = 18) {
-    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x, y, size, size)
+    graphics.blitSprite(GUI_TEXTURED, SLOT_SPRITE, x, y, size, size)
 }
 
 /** Draws glyphs such as `*` for "any item" where an item icon would be. */
@@ -561,11 +619,11 @@ internal fun frameSlot(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int
 
 internal fun drawLock(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int) {
     if (size < 36) return
-    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LOCK_SPRITE, x + size - 12, y + 3, 10, 14)
+    graphics.blitSprite(GUI_TEXTURED, LOCK_SPRITE, x + size - 12, y + 3, 10, 14)
 }
 
 internal fun drawCheck(graphics: GuiGraphicsExtractor, x: Int, y: Int, size: Int) {
-    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, CHECK_SPRITE, x + size - 10, y + 1, 9, 8)
+    graphics.blitSprite(GUI_TEXTURED, CHECK_SPRITE, x + size - 10, y + 1, 9, 8)
 }
 
 /** Item icon in a slot; `*` stands for any item and `?` for IDs this game does not know. */

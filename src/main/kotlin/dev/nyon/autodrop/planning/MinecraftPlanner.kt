@@ -29,7 +29,7 @@ object PredicateCache {
         return cache.getOrPut(text) {
             runCatching {
                 val reader = StringReader(text.trim().matchItemPredicate())
-                val predicate = AutoDrop.itemPredicateArgument.parse(reader)
+                val predicate = AutoDrop.parseItemPredicate(reader)
                 require(!reader.canRead()) { "Unexpected text at position ${reader.cursor}" }
                 predicate
             }

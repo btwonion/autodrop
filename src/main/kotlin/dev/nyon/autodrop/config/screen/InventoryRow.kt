@@ -6,7 +6,6 @@ import dev.nyon.autodrop.planning.*
 import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Tooltip
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.ItemStack
@@ -91,12 +90,12 @@ private class InventorySlotButton(
         drawSlot(graphics, x, y, width)
         if (marker != null) tintSlot(graphics, x, y, width, marker)
         if (stack.isEmpty) EMPTY_SLOT_SPRITES[slot]?.let {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, it, x + scale, y + scale, 16 * scale, 16 * scale)
+            graphics.blitSprite(GUI_TEXTURED, it, x + scale, y + scale, 16 * scale, 16 * scale)
         } else drawItem(graphics, stack, x + scale, y + scale, scale)
         if (marker != null) frameSlot(graphics, x, y, width, marker)
         if (!preview && protected) drawLock(graphics, x, y, width)
         drawDecorations(graphics, stack, x, y, width)
-        if (isHoveredOrFocused) {
+        if (isHighlighted) {
             graphics.fill(x + scale, y + scale, x + width - scale, y + height - scale, 0x50FFFFFF)
             if (isFocused) graphics.outline(x, y, width, height, WHITE)
         }

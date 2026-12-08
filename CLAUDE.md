@@ -8,7 +8,7 @@ AutoDrop is a client-side Minecraft mod (Kotlin, mixins in Java) that drops unwa
 inventory. One source tree targets several Minecraft versions and both loaders (Fabric/Quilt and NeoForge) via
 [Stonecutter](https://stonecutter.kikugie.dev/). [Modstitch Toolkit](https://github.com/isXander/modstitch-toolkit)
 picks Fabric Loom or ModDevGradle per target (`propapply`) and sets the Minecraft/loader version and jar-in-jar for
-either (`commonconf`). Targets are declared in `settings.gradle.kts` (`26.1`, `26.2`, `26.3` × fabric/neoforge).
+either (`commonconf`). Targets are declared in `settings.gradle.kts` (`26.1` to `26.4` × fabric/neoforge).
 
 ## Commands
 
