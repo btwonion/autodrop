@@ -1,18 +1,21 @@
 [versions]
-kotlin = "2.3.10"
-mod-publish = "1.1.+"
+kotlin = "2.3.21"
+mod-publish = "1.1.0"
 moddev = "2.0.147"
 loom = "1.19.7"
 fabric-loader = "0.19.5"
-fabric-language-kotlin = "1.13.9+kotlin."
+fabric-language-kotlin = "1.13.11+kotlin."
+klf = "2.12.1"
 konfig = "3.0.1"
-modstitch = "0.8.5"
+mtk-propapply = "0.1.0"
+mtk-commonconf = "0.1.1"
 
 [libraries]
 konfig = { module = "dev.nyon:konfig", version.ref = "konfig" }
 
 [plugins]
-modstitch = { id = "dev.isxander.modstitch.base", version.ref = "modstitch" }
+mtk-propapply = { id = "dev.isxander.mtk.propapply", version.ref = "mtk-propapply" }
+mtk-commonconf = { id = "dev.isxander.mtk.commonconf", version.ref = "mtk-commonconf" }
 kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlinx-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 mod-publish = { id = "me.modmuss50.mod-publish-plugin", version.ref = "mod-publish" }

@@ -1,6 +1,6 @@
 modLoader = "klf"
 loaderVersion = "[1,)"
-license = "${mod_license}"
+license = "GNU General Public License v3.0"
 
 issueTrackerURL = "https://github.com/${repo}/issues"
 
@@ -8,11 +8,15 @@ issueTrackerURL = "https://github.com/${repo}/issues"
 modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
-authors = "${mod_author}"
+authors = "btwonion"
 description = '''
 ${mod_description}
 '''
-${icon_key} = "${icon}"
+logoFile = "${icon}"
+iconFile = "${icon}"
+
+[[mixins]]
+config = "autodrop.mixins.json"
 
 [[dependencies.${mod_id}]]
 modId = "minecraft"
