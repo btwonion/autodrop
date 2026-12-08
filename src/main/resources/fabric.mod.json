@@ -9,13 +9,19 @@
         "sources": "https://github.com/${repo}"
     },
     "authors": [
-        "${mod_author}"
+        "btwonion"
     ],
     "icon": "${icon}",
     "license": [
-        "${mod_license}"
+        "GNU General Public License v3.0"
     ],
     "environment": "client",
+    "mixins": [
+        {
+            "config": "autodrop.mixins.json",
+            "environment": "*"
+        }
+    ],
     "depends": {
         "fabricloader": ">=${fabric_loader}",
         "fabric-language-kotlin": ">=${flk}",

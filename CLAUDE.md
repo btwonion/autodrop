@@ -6,8 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 AutoDrop is a client-side Minecraft mod (Kotlin, mixins in Java) that drops unwanted items from the player's
 inventory. One source tree targets several Minecraft versions and both loaders (Fabric/Quilt and NeoForge) via
-[Stonecutter](https://stonecutter.kikugie.dev/); [modstitch](https://github.com/isXander/modstitch) hides the
-Loom/ModDevGradle differences. Targets are declared in `settings.gradle.kts` (`26.1`, `26.2`, `26.3` × fabric/neoforge).
+[Stonecutter](https://stonecutter.kikugie.dev/). [Modstitch Toolkit](https://github.com/isXander/modstitch-toolkit)
+picks Fabric Loom or ModDevGradle per target (`propapply`) and sets the Minecraft/loader version and jar-in-jar for
+either (`commonconf`). Targets are declared in `settings.gradle.kts` (`26.1`, `26.2`, `26.3` × fabric/neoforge).
 
 ## Commands
 
@@ -35,6 +36,19 @@ There are no tests and no linter; formatting follows `.editorconfig` (4 spaces, 
 - Shared mod properties (`mod.major-version`, `mod.beta`, ...) are in `gradle.properties`; per-target Minecraft
   version, version range and dependency versions (`vers.deps.*`, `modstitch.platform`) are in
   `versions/<target>/gradle.properties`.
+
+## Build
+
+- `build.gradle.kts` runs once per target. `modstitch.platform` (`fabric-loom` or `moddevgradle`) decides which
+  loader plugin `propapply` applies, and the script derives `isFabric` and the `fabric`/`neoforge` Stonecutter
+  constants from it. Loom and ModDevGradle versions come from `gradle/libs.versions.toml`; both are declared with
+  `apply false` so `propapply` can apply either.
+- Loader-specific setup goes in `extensions.configure<LoomGradleExtensionAPI>` or `<ModDevExtension>`. The NeoForge
+  `mainClient` run lives there (game dir `run/` at the repo root, forced to X11).
+- `src/main/resources/fabric.mod.json` and `META-INF/neoforge.mods.toml` are templates: `processResources` expands
+  their `${...}` placeholders from the map in `build.gradle.kts` and leaves out the other loader's file. Mixin
+  configs are listed in them directly.
+- `ccJarInJar` bundles a library on both loaders (Loom `include`, ModDevGradle `jarJar`).
 
 ## Architecture
 
