@@ -70,12 +70,6 @@ repositories {
     mavenCentral()
     maven("https://maven.terraformersmc.com")
     maven("https://repo.nyon.dev/releases")
-    // Has to be removed when NeoForge 26.2 is stable
-    maven("https://prmaven.neoforged.net/NeoForge/pr3198") {
-        content {
-            includeModule("net.neoforged", "neoforge")
-        }
-    }
 }
 
 dependencies {
