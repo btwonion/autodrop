@@ -31,6 +31,10 @@ import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+/*? if neoforge {*/
+/*import net.minecraft.tags.ItemTags
+import net.neoforged.neoforge.common.CommonHooks
+*//*?}*/
 
 internal val client get() = AutoDrop.minecraft
 internal const val WHITE = -1
@@ -548,8 +552,16 @@ private fun prepareItemComponents() {
     itemComponentsPrepared = true
     if (Items.STONE.builtInRegistryHolder().areComponentsBound()) return
     runCatching {
-        BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(VanillaRegistryAccess.createVanillaRegistryAccess())
-            .filter { it.key() == Registries.ITEM }.forEach { it.apply() }
+        val lookup = VanillaRegistryAccess.createVanillaRegistryAccess()
+        // Outside a world the lookup has no tags and hands out placeholder subclasses of HolderSet.Named, which some
+        // items (banner patterns) keep as a component. NeoForge's development-only component check accepts
+        // HolderSet.Named but not the placeholder; it is just as immutable, so accept it too.
+        /*? if neoforge {*/
+        /*val placeholderTag = lookup.lookupOrThrow(Registries.ITEM).getOrThrow(ItemTags.LOGS)
+        CommonHooks.markComponentClassAsValid(placeholderTag.javaClass)
+        *//*?}*/
+        BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(lookup).filter { it.key() == Registries.ITEM }
+            .forEach { it.apply() }
     }.onFailure { LogUtils.getLogger().warn("Could not prepare item icons outside a world", it) }
 }
 
