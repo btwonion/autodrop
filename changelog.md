@@ -1,3 +1,2 @@
-- add support for Minecraft 26.4
-- NeoForge: no longer show a warning screen on startup about the deprecated `logoFile` property (26.3+)
-- require Fabric Language Kotlin 1.13.11+kotlin.2.3.21 or newer on Fabric
+- add support for Minecraft 26.4.1
+- the 26.1, 26.2 and 26.3 jars no longer load on newer Minecraft versions they do not support

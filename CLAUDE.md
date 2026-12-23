@@ -37,6 +37,9 @@ There are no tests and no linter; formatting follows `.editorconfig` (4 spaces, 
 - Shared mod properties (`mod.major-version`, `mod.beta`, ...) are in `gradle.properties`; per-target Minecraft
   version, version range and dependency versions (`vers.deps.*`, `modstitch.platform`) are in
   `versions/<target>/gradle.properties`.
+- Only the latest target's `vers.mcVersionRange` is open-ended (`>=26.4` on Fabric, `[26.4,)` on NeoForge). When adding
+  a target, limit the previous one to its own version (`~26.3`, `[26.3,26.4)`). NeoForge needs Maven range syntax; it
+  reads anything without brackets as "any version".
 
 ## Build
 
